@@ -1,0 +1,63 @@
+# Ejemplos para la extensión REST Client de VS Code. Ejecútalos en orden.
+# La cookie de sesión se guarda sola; el token CSRF se toma de la respuesta anterior.
+@host = http://localhost:8000/api
+
+### Token inicial
+# @name inicio
+GET {{host}}/auth/me
+
+### Ingresar como cliente
+# @name cliente
+POST {{host}}/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{inicio.response.body.csrf_token}}
+
+{ "email": "cliente@demo.test", "password": "demo1234" }
+
+### Servicios y profesionales
+GET {{host}}/services
+
+###
+GET {{host}}/professionals
+
+### Horarios libres (cambia la fecha por una próxima)
+GET {{host}}/availability?service_id=1&professional_id=1&date=2027-01-05
+
+### Reservar. Si lo envías dos veces, la segunda responde 409 Conflict
+# @name reserva
+POST {{host}}/appointments
+Content-Type: application/json
+X-CSRF-Token: {{cliente.response.body.csrf_token}}
+
+{ "service_id": 1, "professional_id": 1, "starts_at": "2027-01-05T10:00", "notes": "Primera visita" }
+
+### Mis turnos
+GET {{host}}/appointments
+
+### Ingresar como administrador
+# @name admin
+POST {{host}}/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{cliente.response.body.csrf_token}}
+
+{ "email": "admin@demo.test", "password": "demo1234" }
+
+### Turnos pendientes, con filtros y paginación
+GET {{host}}/admin/appointments?status=pendiente&page=1&per_page=10
+
+### Confirmar el turno reservado
+PATCH {{host}}/admin/appointments/{{reserva.response.body.data.id}}/status
+Content-Type: application/json
+X-CSRF-Token: {{admin.response.body.csrf_token}}
+
+{ "status": "confirmada" }
+
+### Transición no permitida: responde 409 Conflict
+PATCH {{host}}/admin/appointments/{{reserva.response.body.data.id}}/status
+Content-Type: application/json
+X-CSRF-Token: {{admin.response.body.csrf_token}}
+
+{ "status": "pendiente" }
+
+### Detalle con historial de cambios
+GET {{host}}/appointments/{{reserva.response.body.data.id}}
