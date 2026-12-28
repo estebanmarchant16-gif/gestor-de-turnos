@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      target: app
     ports:
       - "${APP_PORT:-8000}:80"
     environment:
@@ -12,6 +13,8 @@ services:
       SLOT_STEP_MINUTES: ${SLOT_STEP_MINUTES:-30}
       BOOKING_MAX_DAYS: ${BOOKING_MAX_DAYS:-60}
       CANCELLATION_MIN_HOURS: ${CANCELLATION_MIN_HOURS:-24}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: turnos

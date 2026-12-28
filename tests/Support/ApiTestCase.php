@@ -49,6 +49,8 @@ abstract class ApiTestCase extends TestCase
 
     protected int $otherProfessionalId;
 
+    protected string $ip = '203.0.113.1';
+
     private Application $app;
 
     public static function setUpBeforeClass(): void
@@ -60,7 +62,7 @@ abstract class ApiTestCase extends TestCase
         $migrator->migrate();
     }
 
-    public static function configForTests(): Config
+    public static function configForTests(bool $demo = false): Config
     {
         $env = Env::load(__DIR__ . '/../../.env');
 
@@ -76,6 +78,7 @@ abstract class ApiTestCase extends TestCase
             slotStepMinutes: 30,
             bookingMaxDays: 60,
             cancellationMinHours: 24,
+            demo: $demo,
         );
     }
 
@@ -83,7 +86,7 @@ abstract class ApiTestCase extends TestCase
     {
         $tables = [
             'appointment_status_logs', 'appointments', 'blocked_periods',
-            'business_hours', 'professionals', 'services', 'users',
+            'business_hours', 'professionals', 'services', 'users', 'login_attempts',
         ];
         foreach ($tables as $table) {
             self::$db->execute("DELETE FROM {$table}");
@@ -105,7 +108,17 @@ abstract class ApiTestCase extends TestCase
 
         $this->clock = new FrozenClock(new DateTimeImmutable('2026-01-05 08:00', self::$config->timezone));
         $this->session = new ArraySession();
-        $this->app = new Application(self::$config, self::$db, $this->session, $this->clock);
+        $this->app = $this->application(self::$config);
+    }
+
+    private function application(Config $config): Application
+    {
+        return new Application($config, self::$db, $this->session, $this->clock);
+    }
+
+    protected function enableDemoMode(): void
+    {
+        $this->app = $this->application(self::configForTests(demo: true));
     }
 
     protected function actingAs(int $userId): static
@@ -129,6 +142,7 @@ abstract class ApiTestCase extends TestCase
             array_filter($query, is_string(...), ARRAY_FILTER_USE_KEY),
             $body,
             $headers ?? ['x-csrf-token' => $this->session->csrfToken()],
+            ip: $this->ip,
         ));
 
         return [

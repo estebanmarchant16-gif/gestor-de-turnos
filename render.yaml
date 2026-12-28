@@ -1,0 +1,14 @@
+# Demo pública en el plan gratuito de Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: gestor-de-turnos
+    runtime: docker
+    plan: free
+    dockerfilePath: ./docker/Dockerfile
+    healthCheckPath: /api/services
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SESSION_SECURE
+        value: "true"
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP

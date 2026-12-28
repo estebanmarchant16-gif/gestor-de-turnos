@@ -24,10 +24,15 @@ final readonly class Request
         public array $headers = [],
         public array $params = [],
         public ?User $user = null,
+        public string $ip = '',
     ) {
     }
 
-    public static function fromGlobals(): self
+    /**
+     * @param string $clientIpHeader cabecera donde el proxy de la plataforma escribe la IP del visitante.
+     *     Solo debe indicarse si ese proxy la sobrescribe siempre; si no, cualquiera podría falsificarla.
+     */
+    public static function fromGlobals(string $clientIpHeader = ''): self
     {
         $headers = [];
         foreach ($_SERVER as $key => $value) {
@@ -44,7 +49,15 @@ final readonly class Request
             query: $_GET,
             body: self::decodeBody((string) file_get_contents('php://input')),
             headers: $headers,
+            ip: self::clientIp($headers[strtolower($clientIpHeader)] ?? ''),
         );
+    }
+
+    private static function clientIp(string $forwarded): string
+    {
+        $ip = filter_var($forwarded, FILTER_VALIDATE_IP);
+
+        return $ip === false ? (string) ($_SERVER['REMOTE_ADDR'] ?? '') : $ip;
     }
 
     /** @return array<string, mixed> */
@@ -97,6 +110,7 @@ final readonly class Request
             $this->headers,
             $params,
             $this->user,
+            $this->ip,
         );
     }
 
@@ -110,6 +124,7 @@ final readonly class Request
             $this->headers,
             $this->params,
             $user,
+            $this->ip,
         );
     }
 }

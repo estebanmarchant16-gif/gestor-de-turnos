@@ -20,6 +20,8 @@ final readonly class Config
         public int $slotStepMinutes,
         public int $bookingMaxDays,
         public int $cancellationMinHours,
+        public string $clientIpHeader = '',
+        public bool $demo = false,
     ) {
     }
 
@@ -37,6 +39,8 @@ final readonly class Config
             slotStepMinutes: max(5, $env->int('SLOT_STEP_MINUTES', 30)),
             bookingMaxDays: $env->int('BOOKING_MAX_DAYS', 60),
             cancellationMinHours: $env->int('CANCELLATION_MIN_HOURS', 24),
+            clientIpHeader: $env->string('CLIENT_IP_HEADER', ''),
+            demo: $env->bool('DEMO_MODE', false),
         );
     }
 }

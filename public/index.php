@@ -18,7 +18,7 @@ $config = require __DIR__ . '/../config/bootstrap.php';
 ini_set('display_errors', '0');
 
 try {
-    $request = Request::fromGlobals();
+    $request = Request::fromGlobals($config->clientIpHeader);
     if ($request->isApi()) {
         $app = new Application(
             $config,

@@ -13,6 +13,7 @@ use App\Middleware\RequireAuth;
 use App\Middleware\VerifyCsrf;
 use App\Models\Role;
 use App\Repositories\AppointmentRepository;
+use App\Repositories\LoginAttemptRepository;
 use App\Repositories\ProfessionalRepository;
 use App\Repositories\ScheduleRepository;
 use App\Repositories\ServiceRepository;
@@ -20,6 +21,7 @@ use App\Repositories\UserRepository;
 use App\Services\AppointmentService;
 use App\Services\AuthService;
 use App\Services\AvailabilityService;
+use App\Services\LoginThrottle;
 use App\Services\ScheduleService;
 use App\Services\SlotCalculator;
 
@@ -40,7 +42,7 @@ final readonly class Application
         $schedule = new ScheduleRepository($db, $config->timezone);
         $appointments = new AppointmentRepository($db, $config->timezone);
 
-        $auth = new AuthService($users, $session);
+        $auth = new AuthService($users, $session, new LoginThrottle(new LoginAttemptRepository($db), $clock));
         $availability = new AvailabilityService(
             $schedule,
             $appointments,
@@ -60,7 +62,7 @@ final readonly class Application
         $scheduling = new ScheduleService($db, $schedule, $professionals, $appointments, $clock);
 
         $this->router = self::routes(
-            new AuthController($auth, $session, $clock),
+            new AuthController($auth, $session, $clock, $config->demo),
             new CatalogController($services, $professionals, $availability, $config->timezone),
             new AppointmentController($booking, $appointments, $config->timezone),
             new AdminController($services, $professionals, $scheduling, $config->timezone),

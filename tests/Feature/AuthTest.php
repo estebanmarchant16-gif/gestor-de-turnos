@@ -49,6 +49,56 @@ final class AuthTest extends ApiTestCase
         self::assertSame($wrong, $unknown);
     }
 
+    public function testRepeatedFailuresAreBlockedForAWhile(): void
+    {
+        $this->call('POST', '/api/auth/register', self::ACCOUNT);
+
+        for ($i = 0; $i < 5; $i++) {
+            self::assertSame(401, $this->attempt('otra'));
+        }
+        self::assertSame(429, $this->attempt('otra'));
+        // Con el bloqueo activo tampoco entra la contraseña correcta.
+        self::assertSame(429, $this->attempt('secreta123'));
+
+        // Otra persona puede entrar con la misma cuenta: nadie puede bloquearla desde fuera.
+        $this->ip = '203.0.113.2';
+        self::assertSame(200, $this->attempt('secreta123'));
+
+        $this->ip = '203.0.113.1';
+        $this->clock->time = $this->clock->time->modify('+15 minutes');
+        self::assertSame(200, $this->attempt('secreta123'));
+    }
+
+    public function testSuccessfulLoginClearsPreviousFailures(): void
+    {
+        $this->call('POST', '/api/auth/register', self::ACCOUNT);
+        foreach (['otra', 'otra', 'otra', 'otra', 'secreta123', 'otra', 'otra', 'secreta123'] as $password) {
+            $response = $this->call('POST', '/api/auth/login', ['email' => 'carla@test.dev', 'password' => $password]);
+            self::assertSame($password === 'otra' ? 401 : 200, $response['status']);
+        }
+    }
+
+    public function testOneAddressCannotTryManyAccounts(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $body = ['email' => "persona{$i}@test.dev", 'password' => 'otra'];
+            self::assertSame(401, $this->call('POST', '/api/auth/login', $body)['status']);
+        }
+        $body = ['email' => 'persona20@test.dev', 'password' => 'otra'];
+        self::assertSame(429, $this->call('POST', '/api/auth/login', $body)['status']);
+    }
+
+    public function testDemoModeClosesRegistration(): void
+    {
+        self::assertFalse($this->call('GET', '/api/auth/me')['json']['demo']);
+
+        $this->enableDemoMode();
+        self::assertTrue($this->call('GET', '/api/auth/me')['json']['demo']);
+        $response = $this->call('POST', '/api/auth/register', self::ACCOUNT);
+        self::assertSame(403, $response['status']);
+        self::assertSame('registro_cerrado', $response['json']['error']['code']);
+    }
+
     public function testWritesRequireTheCsrfToken(): void
     {
         $this->actingAs($this->clientId);
@@ -78,5 +128,15 @@ final class AuthTest extends ApiTestCase
     {
         self::assertSame(404, $this->call('GET', '/api/nada')['status']);
         self::assertSame(405, $this->call('DELETE', '/api/services')['status']);
+    }
+
+    /** @phpstan-impure el resultado depende de los intentos anteriores */
+    private function attempt(string $password): int
+    {
+        return $this->call(
+            'POST',
+            '/api/auth/login',
+            ['email' => 'carla@test.dev', 'password' => $password],
+        )['status'];
     }
 }

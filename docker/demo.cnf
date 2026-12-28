@@ -1,0 +1,9 @@
+# La demo corre con 512 MB de memoria para todo el contenedor.
+[mariadbd]
+bind-address = 127.0.0.1
+skip-name-resolve
+performance_schema = OFF
+innodb_buffer_pool_size = 32M
+innodb_log_file_size = 16M
+key_buffer_size = 1M
+max_connections = 30

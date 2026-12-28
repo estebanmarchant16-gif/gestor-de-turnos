@@ -8,7 +8,7 @@ export class ApiError extends Error {
     }
 }
 
-export const session = { user: null, today: '' };
+export const session = { user: null, today: '', demo: false };
 let csrfToken = '';
 
 export async function api(method, path, body) {
@@ -37,6 +37,7 @@ export async function sessionRequest(method, path, body) {
     const data = await api(method, path, body);
     session.user = data.user;
     session.today = data.today;
+    session.demo = data.demo;
     csrfToken = data.csrf_token;
 }
 

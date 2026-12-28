@@ -48,7 +48,7 @@ final readonly class Migrator
     {
         $this->db->runScript(
             'DROP TABLE IF EXISTS appointment_status_logs, appointments, blocked_periods,
-                business_hours, professionals, services, users, migrations'
+                business_hours, professionals, services, users, login_attempts, migrations'
         );
     }
 }

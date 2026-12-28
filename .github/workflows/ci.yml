@@ -37,3 +37,19 @@ jobs:
       - run: composer lint
       - run: composer analyse
       - run: composer test
+
+  # Construye la imagen de la demo y la arranca con los límites del plan gratuito de Render.
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/Dockerfile -t demo .
+      - run: docker run -d --name demo --memory 512m --memory-swap 512m --cpus 0.1 -e PORT=10000 -p 10000:10000 demo
+      - name: Esperar a que responda y entrar con una cuenta de ejemplo
+        run: |
+          curl -fsS --retry 60 --retry-delay 5 --retry-all-errors --max-time 30 http://localhost:10000/api/services
+          token=$(curl -fsS -c jar http://localhost:10000/api/auth/me | jq -r .csrf_token)
+          curl -fsS -b jar -c jar -H "X-CSRF-Token: $token" -H 'Content-Type: application/json' \
+            -d '{"email":"admin@demo.test","password":"demo1234"}' http://localhost:10000/api/auth/login
+      - if: always()
+        run: docker logs demo; docker stats --no-stream demo
