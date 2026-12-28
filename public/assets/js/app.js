@@ -37,6 +37,10 @@ async function render({ keepScroll = false } = {}) {
         history.replaceState(null, '', role ? MENU[role][0] : '/ingresar');
         return render();
     }
+    if (session.demo && location.pathname === '/registro') {
+        history.replaceState(null, '', '/ingresar');
+        return render();
+    }
     // Quien administra no reserva, y con sesión iniciada sobra el formulario de ingreso.
     if (route && !route[2] && role && (role === 'admin' || location.pathname !== '/')) {
         history.replaceState(null, '', MENU[role][0]);
@@ -44,6 +48,7 @@ async function render({ keepScroll = false } = {}) {
     }
 
     renderBar(role);
+    document.getElementById('demo').hidden = !session.demo;
     document.title = `${route?.[1] ?? 'Página no encontrada'} | Turnero`;
 
     let view;

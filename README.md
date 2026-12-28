@@ -46,6 +46,17 @@ composer seed
 composer start
 ```
 
+### Publicar una demo
+
+[`render.yaml`](render.yaml) describe una demo pública para el plan gratuito de [Render](https://render.com): crea un Blueprint desde este repositorio y no hay nada más que configurar. La demo corre en un solo contenedor, con la base de datos dentro, y es desechable a propósito: vuelve a los datos de ejemplo en cada arranque y cada seis horas. Ofrece entrar con un clic como cliente o administración, y no admite cuentas nuevas, porque cualquiera con la cuenta de administración vería sus correos.
+
+Para probarla en tu equipo:
+
+```bash
+docker build -f docker/Dockerfile -t turnos-demo .
+docker run --rm -p 8000:80 turnos-demo
+```
+
 ### Cuentas de demostración
 
 | Rol | Correo | Contraseña |
@@ -118,6 +129,7 @@ Todos los errores tienen la misma forma. Los de validación agregan `fields`, co
 | 404 | No existe, o es un turno de otro cliente |
 | 409 | Horario ocupado, transición no permitida, cancelación fuera de plazo, correo en uso |
 | 422 | Datos inválidos |
+| 429 | Demasiados intentos de inicio de sesión |
 
 ## Estructura
 
@@ -152,6 +164,7 @@ tests/          Unit (sin base de datos) y Feature (contra MySQL)
 
 ## Seguridad
 
+- El inicio de sesión se frena tras 5 fallos seguidos con un mismo correo, o 20 con cualquiera, desde una misma IP en 15 minutos. No se bloquea la cuenta en sí, porque eso permitiría dejar fuera a otra persona fallando a propósito.
 - Todos los valores externos viajan como parámetros de consultas preparadas nativas (`ATTR_EMULATE_PREPARES` desactivado).
 - Contraseñas con bcrypt, e identificador de sesión renovado al entrar y al salir.
 - El inicio de sesión responde igual con un correo inexistente que con una contraseña incorrecta.
@@ -167,11 +180,10 @@ composer lint        # PSR-12
 composer analyse     # PHPStan, nivel 8
 ```
 
-GitHub Actions ejecuta las tres comprobaciones con PHP 8.2, 8.3 y 8.4 en cada cambio.
+GitHub Actions ejecuta las tres comprobaciones con PHP 8.2, 8.3 y 8.4 en cada cambio, y arranca la imagen de la demo con la memoria y la CPU del plan gratuito.
 
 ## Limitaciones y mejoras futuras
 
-- No limita los intentos de inicio de sesión. Es lo primero que agregaría antes de publicarlo.
 - No envía correos de confirmación ni recordatorios; lo haría con una cola, fuera de la petición.
 - Cada día tiene un solo tramo de atención. Una pausa al mediodía se resuelve hoy con un bloqueo.
 - Trabaja con una sola zona horaria, la del negocio.

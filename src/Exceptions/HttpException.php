@@ -50,6 +50,11 @@ class HttpException extends RuntimeException
         );
     }
 
+    public static function tooManyRequests(string $message, int $retryAfterSeconds): self
+    {
+        return new self(429, 'demasiados_intentos', $message, ['Retry-After' => (string) $retryAfterSeconds]);
+    }
+
     public static function conflict(string $code, string $message): self
     {
         return new self(409, $code, $message);

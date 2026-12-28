@@ -78,6 +78,14 @@ final readonly class DemoSeeder
             [-2, '09:30', 2, 2, 2, [Status::Confirmed, Status::Completed], null, ''],
             [-1, '12:00', 0, 1, 3, [Status::Cancelled], 'Viaje de trabajo', ''],
             [-1, '10:00', 1, 3, 0, [Status::Confirmed, Status::Completed], null, 'Tono castaño oscuro'],
+            [0, '10:00', 0, 1, 3, [Status::Confirmed], null, ''],
+            [0, '12:00', 0, 0, 2, [Status::Confirmed], null, ''],
+            [0, '15:30', 0, 2, 1, [], null, ''],
+            [0, '09:30', 1, 2, 1, [Status::Confirmed], null, ''],
+            [0, '11:00', 1, 3, 2, [Status::Confirmed], null, 'Retoque de raíz'],
+            [0, '16:00', 1, 0, 3, [Status::Cancelled], 'Se resfrió', ''],
+            [0, '11:30', 2, 0, 3, [Status::Confirmed], null, ''],
+            [0, '13:00', 2, 1, 2, [], null, ''],
             [1, '09:00', 0, 0, 1, [Status::Confirmed], null, ''],
             [1, '10:00', 0, 1, 0, [Status::Confirmed], null, 'Dejar largo arriba'],
             [1, '12:30', 0, 2, 3, [], null, ''],
@@ -94,6 +102,10 @@ final readonly class DemoSeeder
 
         $appointments = new AppointmentRepository($this->db, $this->timezone);
         foreach ($plan as [$offset, $time, $person, $service, $client, $path, $reason, $notes]) {
+            // Los turnos de hoy se omiten si hoy está cerrado.
+            if ($offset === 0 && $now->format('w') === self::CLOSED_DAY) {
+                continue;
+            }
             [$serviceId, $minutes] = $durations[$service];
             $range = TimeRange::fromDuration(self::openDay($now, $offset)->modify($time), $minutes);
             $id = $appointments->create($clients[$client], $serviceId, $staff[$person], $range, $notes);

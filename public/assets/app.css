@@ -48,6 +48,8 @@ main:focus { outline: none; }
 .bar nav a:hover, .bar nav button:hover, .bar nav a[aria-current] { border-bottom-color: #fff; }
 .bar :focus-visible { outline-color: #fff; }
 
+.demo { background: var(--pending); text-align: center; padding: .5rem 1.25rem; font-weight: 500; }
+
 .head { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: end; margin-bottom: 1.5rem; }
 .muted { color: var(--muted); }
 .panel { background: var(--towel); padding: 1.5rem; }

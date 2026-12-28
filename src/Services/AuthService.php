@@ -21,8 +21,11 @@ final readonly class AuthService
     /** Hash de una contraseña al azar, con el mismo costo que los reales. */
     private const DUMMY_HASH = '$2y$12$MnimjQ44va3GF5OJsAbm6eLkQiKbowTGRIu.6CpysQPIeSbkBri2u';
 
-    public function __construct(private UserRepository $users, private Session $session)
-    {
+    public function __construct(
+        private UserRepository $users,
+        private Session $session,
+        private LoginThrottle $throttle,
+    ) {
     }
 
     public static function hashPassword(string $password): string
@@ -55,8 +58,9 @@ final readonly class AuthService
         return $this->users->find($id) ?? throw new RuntimeException('No se pudo leer el usuario recién creado.');
     }
 
-    public function login(string $email, string $password): User
+    public function login(string $email, string $password, string $ip): User
     {
+        $this->throttle->registerAttempt($email, $ip);
         $user = $this->users->findByEmail($email);
         // Con un correo desconocido se hace el mismo trabajo, para que el tiempo de respuesta
         // no revele qué correos están registrados.
@@ -64,6 +68,7 @@ final readonly class AuthService
         if ($user === null || !$matches) {
             throw HttpException::unauthorized('El correo o la contraseña no son correctos.');
         }
+        $this->throttle->clear($email, $ip);
         $this->session->login($user->id);
 
         return $user;

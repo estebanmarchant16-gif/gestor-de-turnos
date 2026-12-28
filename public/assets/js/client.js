@@ -182,6 +182,25 @@ export function pager(meta, onPage) {
 }
 
 /** Tras entrar, vuelve a la reserva si había una a medias. */
+// Cuentas del seeder. Sus botones solo aparecen en modo demo.
+const DEMO_ACCOUNTS = [
+    ['Entrar como cliente', 'cliente@demo.test'],
+    ['Entrar como administración', 'admin@demo.test'],
+];
+const DEMO_PASSWORD = 'demo1234';
+
+function demoAccess() {
+    return h('div', { class: 'stack' },
+        h('p', {}, 'Esto es una demostración con datos ficticios. Elige con qué cuenta quieres recorrerla:'),
+        h('div', { class: 'actions' }, DEMO_ACCOUNTS.map(([label, email]) => h('button', {
+            class: 'btn',
+            onclick: action(async () => {
+                await sessionRequest('POST', '/auth/login', { email, password: DEMO_PASSWORD });
+                afterLogin();
+            }),
+        }, label))));
+}
+
 function afterLogin() {
     if (session.user.role === 'admin') go('/admin/agenda');
     else go(choice.slot ? '/' : '/mis-turnos');
@@ -190,6 +209,7 @@ function afterLogin() {
 export function loginView() {
     return h('div', { class: 'auth panel stack' },
         h('h1', {}, 'Ingresar'),
+        session.demo && demoAccess(),
         form([
             field('Correo', 'email', { type: 'email', autocomplete: 'email' }),
             field('Contraseña', 'password', { type: 'password', autocomplete: 'current-password' }),
@@ -197,7 +217,7 @@ export function loginView() {
             await sessionRequest('POST', '/auth/login', values);
             afterLogin();
         }),
-        h('p', {}, '¿Primera vez? ', h('a', { href: '/registro' }, 'Crea tu cuenta')));
+        !session.demo && h('p', {}, '¿Primera vez? ', h('a', { href: '/registro' }, 'Crea tu cuenta')));
 }
 
 export function registerView() {
