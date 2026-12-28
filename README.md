@@ -4,6 +4,8 @@ Aplicación web para reservar y administrar turnos de un negocio de servicios: b
 
 Resuelve dos problemas habituales: que dos personas terminen con el mismo horario, y que nadie sepa quién cambió un turno ni por qué. Está hecha en **PHP 8 y MySQL, sin framework**, con una API JSON y una interfaz web que la consume.
 
+**[Ver la demo en línea](https://gestor-de-turnos-pllu.onrender.com)**: entra con un clic como cliente o administración, sin registrarte. Si nadie la visitó hace poco, tarda alrededor de un minuto en despertar.
+
 ![Agenda diaria por profesional](docs/agenda.png)
 
 | Reserva del cliente | Detalle con historial |
